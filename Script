@@ -1,0 +1,289 @@
+-- Server Hop Loadstring Script
+-- Cole isso em um executor com loadstring
+
+loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))() -- Opcional: Carregar Infinite Yield primeiro
+
+-- Criar a interface
+local UserInputService = game:GetService("UserInputService")
+local TeleportService = game:GetService("TeleportService")
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+
+-- Função para criar a GUI
+local function createServerHopGUI()
+    -- Destruir GUI existente se houver
+    local existingGui = LocalPlayer.PlayerGui:FindFirstChild("ServerHopGUI")
+    if existingGui then
+        existingGui:Destroy()
+    end
+    
+    -- Criar a GUI
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "ServerHopGUI"
+    ScreenGui.Parent = LocalPlayer.PlayerGui
+    ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+    
+    -- Frame principal
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.Parent = ScreenGui
+    MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 25)
+    MainFrame.BackgroundTransparency = 0.15
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Position = UDim2.new(0.85, 0, 0.15, 0)
+    MainFrame.Size = UDim2.new(0, 160, 0, 130)
+    MainFrame.Active = true
+    MainFrame.Draggable = true
+    
+    -- Cantos arredondados
+    local UICorner = Instance.new("UICorner")
+    UICorner.CornerRadius = UDim.new(0, 10)
+    UICorner.Parent = MainFrame
+    
+    -- Sombra (opcional)
+    local UIStroke = Instance.new("UIStroke")
+    UIStroke.Parent = MainFrame
+    UIStroke.Color = Color3.fromRGB(60, 60, 70)
+    UIStroke.Thickness = 2
+    
+    -- Título
+    local Title = Instance.new("TextLabel")
+    Title.Name = "Title"
+    Title.Parent = MainFrame
+    Title.BackgroundTransparency = 1
+    Title.Position = UDim2.new(0, 0, 0, 5)
+    Title.Size = UDim2.new(1, 0, 0, 30)
+    Title.Text = "SERVER HOP"
+    Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+    Title.TextSize = 18
+    Title.Font = Enum.Font.GothamBold
+    
+    -- Botão de Server Hop
+    local HopButton = Instance.new("TextButton")
+    HopButton.Name = "HopButton"
+    HopButton.Parent = MainFrame
+    HopButton.BackgroundColor3 = Color3.fromRGB(30, 136, 229)
+    HopButton.BorderSizePixel = 0
+    HopButton.Position = UDim2.new(0.1, 0, 0.3, 0)
+    HopButton.Size = UDim2.new(0.8, 0, 0.3, 0)
+    HopButton.Text = "HOP SERVER"
+    HopButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    HopButton.TextSize = 16
+    HopButton.Font = Enum.Font.GothamSemibold
+    
+    -- Cantos arredondados do botão
+    local ButtonCorner = Instance.new("UICorner")
+    ButtonCorner.CornerRadius = UDim.new(0, 8)
+    ButtonCorner.Parent = HopButton
+    
+    -- Efeito de brilho no hover
+    local ButtonStroke = Instance.new("UIStroke")
+    ButtonStroke.Parent = HopButton
+    ButtonStroke.Color = Color3.fromRGB(100, 180, 255)
+    ButtonStroke.Thickness = 0
+    ButtonStroke.Transparency = 0.7
+    
+    -- Botão de fechar
+    local CloseButton = Instance.new("TextButton")
+    CloseButton.Name = "CloseButton"
+    CloseButton.Parent = MainFrame
+    CloseButton.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+    CloseButton.BorderSizePixel = 0
+    CloseButton.Position = UDim2.new(0.1, 0, 0.7, 0)
+    CloseButton.Size = UDim2.new(0.8, 0, 0.2, 0)
+    CloseButton.Text = "FECHAR"
+    CloseButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    CloseButton.TextSize = 14
+    CloseButton.Font = Enum.Font.Gotham
+    
+    -- Cantos arredondados do botão de fechar
+    local CloseButtonCorner = Instance.new("UICorner")
+    CloseButtonCorner.CornerRadius = UDim.new(0, 6)
+    CloseButtonCorner.Parent = CloseButton
+    
+    -- Função para encontrar um servidor disponível
+    local function findNewServer()
+        local servers = {}
+        local success, result = pcall(function()
+            return game:GetService("HttpService"):JSONDecode(game:HttpGet(
+                "https://games.roblox.com/v1/games/" .. game.PlaceId .. "/servers/Public?sortOrder=Asc&limit=100"
+            ))
+        end)
+        
+        if success and result and result.data then
+            for _, server in ipairs(result.data) do
+                if server.playing < server.maxPlayers and server.id ~= game.JobId then
+                    table.insert(servers, server.id)
+                end
+            end
+        end
+        
+        return servers
+    end
+    
+    -- Função para fazer server hop
+    local function serverHop()
+        HopButton.Text = "PROCURANDO..."
+        HopButton.BackgroundColor3 = Color3.fromRGB(255, 152, 0)
+        
+        local availableServers = findNewServer()
+        
+        if #availableServers > 0 then
+            HopButton.Text = "ENTRANDO..."
+            HopButton.BackgroundColor3 = Color3.fromRGB(76, 175, 80)
+            
+            -- Tentar entrar em um servidor aleatório disponível
+            local randomServer = availableServers[math.random(1, #availableServers)]
+            
+            local success, errorMsg = pcall(function()
+                TeleportService:TeleportToPlaceInstance(game.PlaceId, randomServer)
+            end)
+            
+            if not success then
+                HopButton.Text = "ERRO! TENTE NOVAMENTE"
+                HopButton.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+                wait(2)
+                HopButton.Text = "HOP SERVER"
+                HopButton.BackgroundColor3 = Color3.fromRGB(30, 136, 229)
+            end
+        else
+            HopButton.Text = "NENHUM SERVIDOR"
+            HopButton.BackgroundColor3 = Color3.fromRGB(220, 53, 69)
+            wait(2)
+            HopButton.Text = "HOP SERVER"
+            HopButton.BackgroundColor3 = Color3.fromRGB(30, 136, 229)
+        end
+    end
+    
+    -- Função de Rejoin (entrar no mesmo servidor)
+    local function rejoinServer()
+        HopButton.Text = "REJOIN..."
+        HopButton.BackgroundColor3 = Color3.fromRGB(156, 39, 176)
+        
+        TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId)
+    end
+    
+    -- Conexão dos botões
+    HopButton.MouseButton1Click:Connect(function()
+        serverHop()
+    end)
+    
+    -- Clique com botão direito para Rejoin
+    HopButton.MouseButton2Click:Connect(function()
+        rejoinServer()
+    end)
+    
+    CloseButton.MouseButton1Click:Connect(function()
+        ScreenGui:Destroy()
+    end)
+    
+    -- Efeitos visuais
+    HopButton.MouseEnter:Connect(function()
+        game:GetService("TweenService"):Create(
+            HopButton,
+            TweenInfo.new(0.2),
+            {BackgroundColor3 = Color3.fromRGB(21, 101, 192)}
+        ):Play()
+        game:GetService("TweenService"):Create(
+            ButtonStroke,
+            TweenInfo.new(0.2),
+            {Thickness = 2}
+        ):Play()
+    end)
+    
+    HopButton.MouseLeave:Connect(function()
+        if HopButton.Text == "HOP SERVER" then
+            game:GetService("TweenService"):Create(
+                HopButton,
+                TweenInfo.new(0.2),
+                {BackgroundColor3 = Color3.fromRGB(30, 136, 229)}
+            ):Play()
+        end
+        game:GetService("TweenService"):Create(
+            ButtonStroke,
+            TweenInfo.new(0.2),
+            {Thickness = 0}
+        ):Play()
+    end)
+    
+    CloseButton.MouseEnter:Connect(function()
+        game:GetService("TweenService"):Create(
+            CloseButton,
+            TweenInfo.new(0.2),
+            {BackgroundColor3 = Color3.fromRGB(200, 35, 51)}
+        ):Play()
+    end)
+    
+    CloseButton.MouseLeave:Connect(function()
+        game:GetService("TweenService"):Create(
+            CloseButton,
+            TweenInfo.new(0.2),
+            {BackgroundColor3 = Color3.fromRGB(220, 53, 69)}
+        ):Play()
+    end)
+    
+    -- Hotkey (F9 para abrir/fechar)
+    local guiVisible = true
+    UserInputService.InputBegan:Connect(function(input, gameProcessed)
+        if not gameProcessed then
+            if input.KeyCode == Enum.KeyCode.F9 then
+                guiVisible = not guiVisible
+                ScreenGui.Enabled = guiVisible
+            end
+        end
+    end)
+    
+    print("Server Hop GUI carregada!")
+    print("Clique esquerdo: Procurar novo servidor")
+    print("Clique direito: Rejoin no servidor atual")
+    print("F9: Mostrar/Esconder GUI")
+end
+
+-- Inicializar
+createServerHopGUI()
+
+-- Versão simplificada alternativa (se a primeira não funcionar):
+local function simpleServerHop()
+    local simpleGui = Instance.new("ScreenGui")
+    simpleGui.Name = "SimpleServerHop"
+    simpleGui.Parent = LocalPlayer.PlayerGui
+    
+    local button = Instance.new("TextButton")
+    button.Parent = simpleGui
+    button.Size = UDim2.new(0, 150, 0, 50)
+    button.Position = UDim2.new(0.5, -75, 0.9, 0)
+    button.Text = "SERVER HOP"
+    button.BackgroundColor3 = Color3.fromRGB(30, 136, 229)
+    button.TextColor3 = Color3.white
+    button.Font = Enum.Font.GothamBold
+    
+    button.MouseButton1Click:Connect(function()
+        button.Text = "HOPPING..."
+        
+        -- Método 1: Teleport para o mesmo lugar (novo servidor)
+        TeleportService:Teleport(game.PlaceId)
+        
+        -- Método 2: Se o método 1 falhar, tente recarregar
+        wait(3)
+        if button then
+            button.Text = "RECARREGANDO..."
+            game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId)
+        end
+    end)
+end
+
+-- Comando no chat para abrir (opcional)
+local function setupChatCommand()
+    local function onChatted(msg)
+        if msg:lower() == "/hop" or msg:lower() == "!hop" then
+            createServerHopGUI()
+        elseif msg:lower() == "/shopsimple" then
+            simpleServerHop()
+        end
+    end
+    
+    LocalPlayer.Chatted:Connect(onChatted)
+    print("Comandos disponíveis: /hop ou !hop")
+end
+
+setupChatCommand()
